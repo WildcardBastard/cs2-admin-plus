@@ -57,15 +57,19 @@ public static class MapIndex
         {
             foreach (var map in pack.Maps)
             {
-                if (!byName.TryGetValue(map.Name, out var have))
-                    byName[map.Name] = new Item(map, pack);
+                // Workshop-Eintraege duerfen ohne Namen in der Config stehen: dann zaehlt die Workshop-ID als Schluessel.
+                var key = !string.IsNullOrEmpty(map.Name) ? map.Name
+                    : !string.IsNullOrEmpty(map.WorkshopId) ? "workshop:" + map.WorkshopId : null;
+                if (key == null) continue;
+                if (!byName.TryGetValue(key, out var have))
+                    byName[key] = new Item(map, pack);
                 else if (string.IsNullOrEmpty(have.Pack.Cycle) && !string.IsNullOrEmpty(pack.Cycle))
-                    byName[map.Name] = new Item(map, pack);
+                    byName[key] = new Item(map, pack);
             }
         }
         return byName.Values
             .OrderBy(i => i.Map.Label, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(i => i.Map.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(i => i.Map.Name ?? "", StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 

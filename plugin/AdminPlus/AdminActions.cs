@@ -94,7 +94,8 @@ internal static class AdminActions
     /// <summary>Eine Karte aus "Alle Karten": mit Rotation waehlt HstxMapRotation Paket und Modus, sonst direkter Wechsel.</summary>
     public static ActionResult PlayMap(MapIndex.Item item)
     {
-        if (string.IsNullOrEmpty(item.Pack.Cycle)) return ChangeMap(item.Map);
+        // Ohne Rotation oder ohne gueltigen Kartennamen (reiner Workshop-Eintrag) direkt wechseln.
+        if (string.IsNullOrEmpty(item.Pack.Cycle) || !MapCommands.IsValidMapName(item.Map.Name)) return ChangeMap(item.Map);
         if (!RotationCommands.TryBuildPlay(item.Map.Name, out var command))
             return ActionResult.Invalid("Ungültiger Map-Eintrag.");
 

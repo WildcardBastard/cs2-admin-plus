@@ -52,6 +52,16 @@ public class RotationMenuTests
     }
 
     [Fact]
+    public void Workshop_entries_without_name_are_indexed_by_workshop_id()
+    {
+        var pack = new MapPack { Name = "p", Label = "P", Cycle = "party",
+            Maps = { new MapEntry { Name = null!, Label = "Nur ID", WorkshopId = "3105821815" }, M("aim_map", "Aim Map", "1") ,
+                     new MapEntry { Name = null!, Label = "Leer", WorkshopId = "" } } };
+        var all = MapIndex.All(new[] { pack });
+        Assert.Equal(new[] { "Aim Map", "Nur ID" }, all.Select(i => i.Map.Label));
+    }
+
+    [Fact]
     public void A_map_only_in_a_pack_without_rotation_keeps_that_pack()
     {
         var uebung = new MapPack { Name = "hstx_uebung", Label = "Übung", Maps = { M("sandbag", "Sandbag", "3648561586") } };

@@ -198,7 +198,7 @@ public partial class AdminPlus
         {
             var entry = item;
             api.AddMenuOption(menu, entry.Map.Label, p =>
-                Execute(p, MenuAction.ChangeMap, entry.Map.Name, "Alle Karten", () => AdminActions.PlayMap(entry)), false, null);
+                Execute(p, MenuAction.ChangeMap, entry.Map.Name ?? entry.Map.WorkshopId, "Alle Karten", () => AdminActions.PlayMap(entry)), false, null);
         }
         return menu;
     }

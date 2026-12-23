@@ -70,7 +70,7 @@ public partial class AdminPlus
             {
                 var entry = item;
                 menu.AddMenuOption(entry.Map.Label, (p, _) =>
-                    Execute(p, MenuAction.ChangeMap, entry.Map.Name, "Alle Karten", () => AdminActions.PlayMap(entry)));
+                    Execute(p, MenuAction.ChangeMap, entry.Map.Name ?? entry.Map.WorkshopId, "Alle Karten", () => AdminActions.PlayMap(entry)));
             }
         }
         menu.AddMenuOption("Zurück", (p, _) => OpenAllMaps(p));
