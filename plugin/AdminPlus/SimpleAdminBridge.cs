@@ -92,7 +92,8 @@ public partial class AdminPlus
         try
         {
             api.RegisterMenuCategory(BridgeMenus.CategoryId, BridgeMenus.CategoryName, BridgeMenus.CategoryPermission);
-            foreach (var entry in BridgeMenus.All)
+            var entries = BridgeMenus.All.Where(e => e.Id != "adminplus_server" || Config.ServerControl.Enabled).ToList();
+            foreach (var entry in entries)
             {
                 var id = entry.Id;
                 api.RegisterMenu(BridgeMenus.CategoryId, id, entry.Title,
@@ -100,7 +101,7 @@ public partial class AdminPlus
             }
 
             _bridgeReady = true;
-            Logger.LogInformation("AdminPlus: Einträge im Menü von CS2-SimpleAdmin registriert ({Count})", BridgeMenus.All.Count);
+            Logger.LogInformation("AdminPlus: Einträge im Menü von CS2-SimpleAdmin registriert ({Count})", entries.Count);
         }
         catch (Exception ex)
         {
@@ -142,6 +143,7 @@ public partial class AdminPlus
     {
         "adminplus_maps" => BuildMapsMenu(api, context, admin),
         "adminplus_rotation" => BuildRotationMenu(api, context, admin),
+        "adminplus_server" => BuildServerMenu(api, context, admin),
         "adminplus_settings" => BuildSettingsMenu(api, context, admin),
         _ => BuildMatchMenu(api, context, admin),
     };
@@ -251,6 +253,52 @@ public partial class AdminPlus
             }
         }
 
+        return menu;
+    }
+
+    private object BuildServerMenu(ICS2_SimpleAdminApi api, MenuContext context, CCSPlayerController admin)
+    {
+        var menu = api.CreateMenuWithBack(context, admin);
+        var last = LastHostResult();
+        if (last != null) api.AddMenuOption(menu, last, _ => { }, true, null);
+        if (!Config.ServerControl.Enabled)
+        {
+            api.AddMenuOption(menu, "Server-Steuerung ist aus", _ => { }, true, null);
+            return menu;
+        }
+
+        if (Can(admin, MenuAction.ServerRestart))
+            api.AddSubMenu(menu, "Server neu starten ...", p => BuildServerConfirm(api, p, HostRequest.Restart, null), false, null);
+
+        if (CanLock && Can(admin, MenuAction.ServerLock))
+        {
+            var locked = IsLocked();
+            api.AddMenuOption(menu, locked ? "Server entsperren" : "Server sperren (Passwort)", p =>
+                Execute(p, MenuAction.ServerLock, "sv_password", locked ? "aus" : "an", () => LockServer(!locked)), false, null);
+        }
+
+        if (Can(admin, MenuAction.PluginToggle))
+        {
+            foreach (var name in Config.ServerControl.TogglePlugins)
+            {
+                var plugin = name;
+                var state = PluginState(plugin);
+                if (state == null) continue;
+                var action = state.Value ? HostRequest.PluginOff : HostRequest.PluginOn;
+                api.AddSubMenu(menu, $"{plugin}: {(state.Value ? "an" : "aus")}", p => BuildServerConfirm(api, p, action, plugin), false, null);
+            }
+        }
+
+        return menu;
+    }
+
+    private object BuildServerConfirm(ICS2_SimpleAdminApi api, CCSPlayerController admin, string action, string? plugin)
+    {
+        var what = HostRequest.Describe(action, plugin);
+        var menu = api.CreateMenuWithBack($"{what}?", BridgeMenus.CategoryId, admin);
+        var menuAction = plugin == null ? MenuAction.ServerRestart : MenuAction.PluginToggle;
+        api.AddMenuOption(menu, $"Ja, in {HostRequest.CountdownSeconds} Sekunden", p =>
+            Execute(p, menuAction, plugin ?? "server", action, () => SubmitHostRequest(p, action, plugin)), false, null);
         return menu;
     }
 
