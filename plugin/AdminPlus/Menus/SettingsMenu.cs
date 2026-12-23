@@ -19,6 +19,9 @@ public partial class AdminPlus
             }
         }
 
+        if (Can(admin, MenuAction.SetBots))
+            menu.AddMenuOption($"Bots: {BotsLabel()}", (p, _) => OpenBots(p));
+
         if (Can(admin, MenuAction.LoadConfig))
             menu.AddMenuOption("Config laden ...", (p, _) => OpenConfigs(p));
 
@@ -56,6 +59,25 @@ public partial class AdminPlus
         }
 
         menu.AddMenuOption("Zurück", (p, _) => OpenCategory(p, def.Category));
+        Show(menu, admin);
+    }
+
+    /// <summary>Ab 1.6.0: feste Bot-Zahl bis zum Kartenwechsel (HstxBots ab 1.5.0), oder Automatik.</summary>
+    private void OpenBots(CCSPlayerController admin)
+    {
+        var menu = NewMenu($"Bots (bis Kartenwechsel), jetzt: {BotsLabel()}");
+
+        foreach (var choice in BotOverride.Choices)
+        {
+            var c = choice;
+            menu.AddMenuOption(BotOverride.Label(c), (p, _) =>
+            {
+                Execute(p, MenuAction.SetBots, "bots", BotOverride.Label(c), () => AdminActions.SetBots(c));
+                OpenSettings(p);
+            });
+        }
+
+        menu.AddMenuOption("Zurück", (p, _) => OpenSettings(p));
         Show(menu, admin);
     }
 

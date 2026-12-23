@@ -91,6 +91,51 @@ internal static class AdminActions
         return ActionResult.Ok(firstMap == null ? $"Paket {pack.Label} wird geladen." : $"Paket {pack.Label} wird geladen, Start mit {firstMap.Label}.");
     }
 
+    /// <summary>Eine Karte aus "Alle Karten": mit Rotation waehlt HstxMapRotation Paket und Modus, sonst direkter Wechsel.</summary>
+    public static ActionResult PlayMap(MapIndex.Item item)
+    {
+        // Ohne Rotation oder ohne gueltigen Kartennamen (reiner Workshop-Eintrag) direkt wechseln.
+        if (string.IsNullOrEmpty(item.Pack.Cycle) || !MapCommands.IsValidMapName(item.Map.Name)) return ChangeMap(item.Map);
+        if (!RotationCommands.TryBuildPlay(item.Map.Name, out var command))
+            return ActionResult.Invalid("Ungültiger Map-Eintrag.");
+
+        Server.ExecuteCommand(command);
+        return ActionResult.Ok($"{item.Map.Label} startet in 10 Sekunden.");
+    }
+
+    public static ActionResult RotationNext()
+    {
+        Server.ExecuteCommand(RotationCommands.Next);
+        return ActionResult.Ok("Nächste Karte in 10 Sekunden.");
+    }
+
+    /// <summary>Laufende Karte neu starten: dieselbe Karte ueber die Rotation, damit Modus und Zeitlimit stimmen.</summary>
+    public static ActionResult RestartMap()
+    {
+        if (!RotationCommands.TryBuildPlay(Server.MapName, out var command))
+            return ActionResult.Invalid("Diese Karte kann nicht neu gestartet werden.");
+
+        Server.ExecuteCommand(command);
+        return ActionResult.Ok($"{Server.MapName} startet in 10 Sekunden neu.");
+    }
+
+    public static ActionResult Extend(int minutes)
+    {
+        if (!RotationCommands.TryBuildExtend(minutes, out var command))
+            return ActionResult.Invalid("Ungültige Dauer.");
+
+        Server.ExecuteCommand(command);
+        return ActionResult.Ok($"Verlängerung um {minutes} Minuten angefordert.");
+    }
+
+    public static ActionResult SetBots(int? count)
+    {
+        if (!BotOverride.IsAllowed(count)) return ActionResult.Invalid("Ungültige Bot-Zahl.");
+
+        AppDomain.CurrentDomain.SetData(BotOverride.Key, count);
+        return ActionResult.Ok(count == null ? "Bots: Automatik." : $"Bots: {count} bis zum Kartenwechsel (wenn Platz ist).");
+    }
+
     public static ActionResult ChangeMode(ModeDefinition mode)
     {
         if (!MapCommands.TryBuildMode(mode, Server.MapName, out var commands))
