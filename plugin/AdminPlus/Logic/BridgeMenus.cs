@@ -16,6 +16,7 @@ public static class BridgeMenus
     {
         new Entry("adminplus_maps", "Map und Modus", "@css/changemap"),
         new Entry("adminplus_rotation", "Rotation", "@css/changemap"),
+        new Entry("adminplus_server", "Server", "@css/root"),
         new Entry("adminplus_settings", "Einstellungen", "@css/cvar"),
         new Entry("adminplus_match", "Match", "@css/changemap"),
     };

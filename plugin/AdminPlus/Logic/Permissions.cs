@@ -7,6 +7,7 @@ public enum MenuAction
     ChangeCvar, LoadConfig,
     MatchPause, MatchResume, WarmupEnd, SwapTeams, MatchRestart,
     RotationNext, RotationExtend, SetBots,
+    ServerRestart, ServerLock, PluginToggle,
 }
 
 public static class Permissions
@@ -22,7 +23,8 @@ public static class Permissions
             or MenuAction.MatchResume or MenuAction.WarmupEnd or MenuAction.SwapTeams
             or MenuAction.RotationNext or MenuAction.RotationExtend => "@css/changemap",
         MenuAction.ChangeCvar or MenuAction.SetBots => "@css/cvar",
-        MenuAction.LoadConfig or MenuAction.MatchRestart => Root,
+        MenuAction.LoadConfig or MenuAction.MatchRestart
+            or MenuAction.ServerRestart or MenuAction.ServerLock or MenuAction.PluginToggle => Root,
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 

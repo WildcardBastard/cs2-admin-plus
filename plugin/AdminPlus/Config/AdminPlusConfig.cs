@@ -45,6 +45,10 @@ public class AdminPlusConfig : BasePluginConfig
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<MapEntry>? Maps { get; set; }
 
+    /// <summary>Ab 1.7.0: Server-Steuerung (Neustart, Sperren, Plugins an/aus). Standard aus.</summary>
+    [JsonPropertyName("ServerControl")]
+    public ServerControlConfig ServerControl { get; set; } = new();
+
     [JsonPropertyName("Modes")]
     [JsonConverter(typeof(TolerantListConverter<ModeDefinition>))]
     public List<ModeDefinition> Modes { get; set; } = DefaultCatalog.Modes();
@@ -106,6 +110,8 @@ public class AdminPlusConfig : BasePluginConfig
             problems.Add($"ReservedHumanSlots {ReservedHumanSlots} ungültig (0 bis {BotSlots.MaxReserved}), verwende {BotSlots.DefaultReserved}");
             ReservedHumanSlots = BotSlots.DefaultReserved;
         }
+
+        ServerControl = ServerControlRules.Sanitize(ServerControl, problems);
 
         if (MenuType != "chat" && MenuType != "center")
         {
