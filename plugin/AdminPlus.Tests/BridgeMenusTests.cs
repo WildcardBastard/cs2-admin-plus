@@ -27,5 +27,7 @@ public class BridgeMenusTests
         Assert.Equal("@css/changemap", BridgeMenus.All.Single(e => e.Id == "adminplus_maps").Permission);
         Assert.Equal("@css/cvar", BridgeMenus.All.Single(e => e.Id == "adminplus_settings").Permission);
         Assert.Equal("@css/changemap", BridgeMenus.All.Single(e => e.Id == "adminplus_match").Permission);
+        Assert.Equal("@css/changemap", BridgeMenus.All.Single(e => e.Id == "adminplus_rotation").Permission);
+        Assert.Equal(Permissions.RequiredFlag(MenuAction.RotationExtend), BridgeMenus.All.Single(e => e.Id == "adminplus_rotation").Permission);
     }
 }

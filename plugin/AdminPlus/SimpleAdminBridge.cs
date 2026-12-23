@@ -141,6 +141,7 @@ public partial class AdminPlus
     private object BuildBridgeMenu(ICS2_SimpleAdminApi api, string id, MenuContext context, CCSPlayerController admin) => id switch
     {
         "adminplus_maps" => BuildMapsMenu(api, context, admin),
+        "adminplus_rotation" => BuildRotationMenu(api, context, admin),
         "adminplus_settings" => BuildSettingsMenu(api, context, admin),
         _ => BuildMatchMenu(api, context, admin),
     };
@@ -151,17 +152,18 @@ public partial class AdminPlus
 
         if (Can(admin, MenuAction.ChangeMap))
         {
-            // Ein Eintrag je Paket. Mit Cycle: ein Klick laedt das Paket, danach laeuft nur dessen Rotation.
-            // Ohne Cycle: Untermenue, in dem eine einzelne Karte gewaehlt wird.
+            // Ab 1.6.0: jede Karte einzeln ("Alle Karten" nach Anfangsbuchstaben), dazu je Paket "Paket laden" (mit Rotation)
+            // und die Kartenliste des Pakets. Eine Karte eines Pakets mit Rotation laedt das Paket und startet mit ihr.
+            var all = MapIndex.All(Config.MapPacks);
+            api.AddSubMenu(menu, $"Alle Karten A-Z ({all.Count})", p => BuildAllMapsMenu(api, p), false, null);
             foreach (var pack in Config.MapPacks)
             {
                 var entry = pack;
                 if (!string.IsNullOrEmpty(entry.Cycle))
-                    api.AddMenuOption(menu, $"Paket laden: {entry.Label} ({entry.Maps.Count})", p =>
+                    api.AddMenuOption(menu, $"Paket laden: {entry.Label}", p =>
                         Execute(p, MenuAction.ChangeMap, entry.Cycle, "Paket laden", () => AdminActions.LoadPack(entry)), false, null);
-                else
-                    api.AddSubMenu(menu, $"Karten: {entry.Label} ({entry.Maps.Count})",
-                        p => BuildPackMenu(api, entry, p), false, null);
+                api.AddSubMenu(menu, $"Karten: {entry.Label} ({entry.Maps.Count})",
+                    p => BuildPackMenu(api, entry, p), false, null);
             }
         }
 
@@ -178,6 +180,29 @@ public partial class AdminPlus
         return menu;
     }
 
+    private object BuildAllMapsMenu(ICS2_SimpleAdminApi api, CCSPlayerController admin)
+    {
+        var menu = api.CreateMenuWithBack("Alle Karten", BridgeMenus.CategoryId, admin);
+        foreach (var (group, count) in MapIndex.Groups(MapIndex.All(Config.MapPacks)))
+        {
+            var g = group;
+            api.AddSubMenu(menu, $"{g} ({count})", p => BuildMapGroupMenu(api, g, p), false, null);
+        }
+        return menu;
+    }
+
+    private object BuildMapGroupMenu(ICS2_SimpleAdminApi api, string group, CCSPlayerController admin)
+    {
+        var menu = api.CreateMenuWithBack($"Karten {group}", BridgeMenus.CategoryId, admin);
+        foreach (var item in MapIndex.All(Config.MapPacks).Where(i => MapIndex.Group(i.Map) == group))
+        {
+            var entry = item;
+            api.AddMenuOption(menu, entry.Map.Label, p =>
+                Execute(p, MenuAction.ChangeMap, entry.Map.Name, "Alle Karten", () => AdminActions.PlayMap(entry)), false, null);
+        }
+        return menu;
+    }
+
     private object BuildPackMenu(ICS2_SimpleAdminApi api, MapPack pack, CCSPlayerController admin)
     {
         var menu = api.CreateMenuWithBack(pack.Label, BridgeMenus.CategoryId, admin);
@@ -185,9 +210,45 @@ public partial class AdminPlus
         foreach (var map in pack.Maps)
         {
             var entry = map;
-            api.AddMenuOption(menu, entry.Label, p =>
-                Execute(p, MenuAction.ChangeMap, string.IsNullOrEmpty(entry.WorkshopId) ? entry.Name : entry.WorkshopId, pack.Name,
-                    () => AdminActions.ChangeMap(entry)), false, null);
+            if (!string.IsNullOrEmpty(pack.Cycle))
+                api.AddMenuOption(menu, entry.Label, p =>
+                    Execute(p, MenuAction.ChangeMap, entry.Name, pack.Name, () => AdminActions.LoadPack(pack, entry)), false, null);
+            else
+                api.AddMenuOption(menu, entry.Label, p =>
+                    Execute(p, MenuAction.ChangeMap, string.IsNullOrEmpty(entry.WorkshopId) ? entry.Name : entry.WorkshopId, pack.Name,
+                        () => AdminActions.ChangeMap(entry)), false, null);
+        }
+
+        return menu;
+    }
+
+    private object BuildRotationMenu(ICS2_SimpleAdminApi api, MenuContext context, CCSPlayerController admin)
+    {
+        var menu = api.CreateMenuWithBack(context, admin);
+        api.AddMenuOption(menu, $"Paket: {ActivePackLabel() ?? "unbekannt"}, Karte: {CounterStrikeSharp.API.Server.MapName}", _ => { }, true, null);
+
+        if (!HasRotation)
+        {
+            api.AddMenuOption(menu, "Keine Rotation auf diesem Server", _ => { }, true, null);
+            return menu;
+        }
+
+        if (Can(admin, MenuAction.RotationNext))
+        {
+            api.AddMenuOption(menu, "Nächste Karte jetzt", p =>
+                Execute(p, MenuAction.RotationNext, "", "", AdminActions.RotationNext), false, null);
+            api.AddMenuOption(menu, "Karte neu starten", p =>
+                Execute(p, MenuAction.RotationNext, CounterStrikeSharp.API.Server.MapName, "Neustart", AdminActions.RestartMap), false, null);
+        }
+
+        if (Can(admin, MenuAction.RotationExtend))
+        {
+            foreach (var minutes in RotationCommands.ExtendSteps)
+            {
+                var m = minutes;
+                api.AddMenuOption(menu, $"Verlängern: +{m} Min", p =>
+                    Execute(p, MenuAction.RotationExtend, CounterStrikeSharp.API.Server.MapName, $"+{m}", () => AdminActions.Extend(m)), false, null);
+            }
         }
 
         return menu;
@@ -205,6 +266,9 @@ public partial class AdminPlus
                 api.AddSubMenu(menu, name, p => BuildCategoryMenu(api, name, p), false, null);
             }
         }
+
+        if (Can(admin, MenuAction.SetBots))
+            api.AddSubMenu(menu, $"Bots: {BotsLabel()}", p => BuildBotsMenu(api, p), false, null);
 
         if (Can(admin, MenuAction.LoadConfig))
             api.AddSubMenu(menu, "Config laden ...", p => BuildConfigsMenu(api, p), false, null);
@@ -237,6 +301,18 @@ public partial class AdminPlus
                     () => AdminActions.SetCvar(Config.Cvars, def.Name, chosen, _configState)), false, null);
         }
 
+        return menu;
+    }
+
+    private object BuildBotsMenu(ICS2_SimpleAdminApi api, CCSPlayerController admin)
+    {
+        var menu = api.CreateMenuWithBack($"Bots (bis Kartenwechsel), jetzt: {BotsLabel()}", BridgeMenus.CategoryId, admin);
+        foreach (var choice in BotOverride.Choices)
+        {
+            var c = choice;
+            api.AddMenuOption(menu, BotOverride.Label(c), p =>
+                Execute(p, MenuAction.SetBots, "bots", BotOverride.Label(c), () => AdminActions.SetBots(c)), false, null);
+        }
         return menu;
     }
 

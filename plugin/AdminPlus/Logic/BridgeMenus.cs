@@ -15,6 +15,7 @@ public static class BridgeMenus
     public static readonly IReadOnlyList<Entry> All = new[]
     {
         new Entry("adminplus_maps", "Map und Modus", "@css/changemap"),
+        new Entry("adminplus_rotation", "Rotation", "@css/changemap"),
         new Entry("adminplus_settings", "Einstellungen", "@css/cvar"),
         new Entry("adminplus_match", "Match", "@css/changemap"),
     };

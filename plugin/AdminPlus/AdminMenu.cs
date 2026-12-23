@@ -55,7 +55,9 @@ public partial class AdminPlus
             menu.AddMenuOption("Spieler", (p, _) => OpenPlayers(p));
         if (Can(admin, MenuAction.ChangeMap) || Can(admin, MenuAction.ChangeMode))
             menu.AddMenuOption("Map und Modus", (p, _) => OpenMaps(p));
-        if (Can(admin, MenuAction.ChangeCvar) || Can(admin, MenuAction.LoadConfig))
+        if (HasRotation && (Can(admin, MenuAction.RotationNext) || Can(admin, MenuAction.RotationExtend)))
+            menu.AddMenuOption("Rotation", (p, _) => OpenRotation(p));
+        if (Can(admin, MenuAction.ChangeCvar) || Can(admin, MenuAction.LoadConfig) || Can(admin, MenuAction.SetBots))
             menu.AddMenuOption("Einstellungen", (p, _) => OpenSettings(p));
         if (Can(admin, MenuAction.MatchPause) || Can(admin, MenuAction.MatchRestart))
             menu.AddMenuOption("Match", (p, _) => OpenMatch(p));
